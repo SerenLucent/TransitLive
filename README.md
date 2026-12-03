@@ -23,3 +23,13 @@
 검사: `node tests/layout.cjs`, `node tests/live.cjs`, `node tests/backend.cjs`, `node tests/reconciliation.cjs`.
 
 서해선·경강선은 도착정보 전용입니다. 열차 위치 조회·아이콘 표시를 하지 않으며 화면에 별도 안내합니다.
+
+## 비공개 이용통계
+
+`analytics.js`는 서버 health 응답의 `analyticsEnabled`가 켜진 경우에만 방문(탭 세션당 1회), 사용자가 고른 호선·역을 전송합니다. 자동 갱신이나 초기 기본 역은 선택 이벤트에 포함하지 않습니다. 브라우저 임의 UUID를 사용하며 실제 기기 고유번호·실명·GPS·전체 유입 URL은 저장하지 않습니다. 저장소 차단 또는 수집 끄기 상태에서는 전송하지 않습니다.
+
+서버는 `Code.gs`와 `Analytics.gs`를 같은 프로젝트에 넣고 소유자가 `setupAnalytics`를 한 번 실행한 뒤 기존 웹앱 배포를 업데이트합니다. 생성된 비공개 시트 링크는 실행 로그에 표시되며 공개 응답에는 노출하지 않습니다. 원본 기록은 한국 시간 기준 날짜·시간대와 함께 저장되고 매일 실행되는 `pruneAnalytics`가 90일 초과 기록을 정리합니다. 이 트리거는 서울시 API를 호출하지 않습니다.
+
+유입 구분은 `web`, `twoplace`, `ast`, `app-unknown`입니다. 앱 구분이 필요하면 호출 URL에 `?source=ast` 또는 `?source=twoplace`를 지정합니다. 기존 AST 앱이 이 표식을 보내지 않으면 정확한 앱 이름을 추측하지 않습니다. 이는 선택한 역의 이용 통계이며 실제 승하차나 이동 경로가 아닙니다. 브라우저 POST는 응답 내용을 읽지 않는 방식으로 통신하므로 네트워크 차단·앱 종료 등에 의해 일부 기록은 누락될 수 있습니다.
+
+검사: `node tests/analytics.cjs`.

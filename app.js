@@ -25,9 +25,10 @@ function changeLine(number,routeIndex=0,stationName=null){
   document.querySelector('#legend-line-name').textContent=currentLine.name;
   document.querySelector('.loop-note').textContent=currentRoute.oneWay?'→ 응암 순환 구간 · 한 방향 운행':currentRoute.loop?'↻ 끝과 끝이 이어지는 순환 노선':'선택 구간: '+currentRoute.name;
   document.querySelector('#search').value='';document.querySelector('#results').hidden=true;
-  rebuildStations();layout();select(selected);
+  rebuildStations();layout();select(selected,false,false);
   if(window.updateLineMatches)window.updateLineMatches();
   if(window.changeLiveLine)window.changeLiveLine();
+  if(typeof CustomEvent!=="undefined")window.dispatchEvent(new CustomEvent("transit-navigation",{detail:{event:"line",line:currentLine.number,station:""}}));
   if(window.refreshCustomSelects)window.refreshCustomSelects();
 }
 Object.values(LINES).forEach(line=>{const b=document.createElement('button');b.type='button';b.dataset.line=line.number;b.dataset.extended=line.number>9?'true':'false';b.setAttribute('aria-label',line.name);b.style.setProperty('--tab-color',line.color);b.innerHTML='<b>'+line.badge+'</b><span>'+line.name+'</span>';b.onclick=()=>window.chooseLineFromSearch?window.chooseLineFromSearch(line.number):changeLine(line.number);document.querySelector('#line-buttons').append(b)});
@@ -55,7 +56,7 @@ function layout(){
   document.querySelector('#tracks').innerHTML='<path d="'+route+'" fill="none" stroke="var(--green)" opacity=".13" stroke-width="15"/><path d="'+route+'" fill="none" stroke="var(--green)" stroke-width="5" stroke-linejoin="round"/>';
   [...stations.children].forEach((el,i)=>{el.style.left=points[i].x+'px';el.style.top=(points[i].y+13)+'px'});
 }
-function select(i,scroll=false){selected=i;[...stations.children].forEach((el,n)=>{el.classList.toggle('selected',n===i);el.setAttribute('aria-pressed',n===i?'true':'false')});renderDetail();if(window.selectLive)window.selectLive();if(scroll)document.querySelector('#station-panel').scrollIntoView({behavior:'smooth',block:'start'})}
+function select(i,scroll=false,track=true){selected=i;if(track&&typeof CustomEvent!=="undefined")window.dispatchEvent(new CustomEvent("transit-navigation",{detail:{event:"station",line:currentLine.number,station:names[i]}}));[...stations.children].forEach((el,n)=>{el.classList.toggle('selected',n===i);el.setAttribute('aria-pressed',n===i?'true':'false')});renderDetail();if(window.selectLive)window.selectLive();if(scroll)document.querySelector('#station-panel').scrollIntoView({behavior:'smooth',block:'start'})}
 function renderDetail(){if(window.renderLive)window.renderLive()}
 function positionAt(p){
   if(!currentRoute.loop&&p>=names.length-1)return points.at(-1);

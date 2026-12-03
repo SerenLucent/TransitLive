@@ -10,7 +10,7 @@ function doGet(e) {
   const cb = p.callback || '';
   if (cb && !/^transitLive_[a-zA-Z0-9_]{1,80}$/.test(cb)) return output_({ok:false,error:'INVALID_CALLBACK'}, '');
   try {
-    if (p.action === 'health' || !p.action) return output_({ok:true,version:4,refreshSeconds:CACHE_FRESH_MS/1000,dailyLimit:null,lines:Object.keys(LINE_STATIONS),configured:!!PropertiesService.getScriptProperties().getProperty('SEOUL_SUBWAY_API_KEY')}, cb);
+    if (p.action === 'health' || !p.action) return output_({ok:true,version:5,analyticsEnabled:typeof analyticsEnabled_==='function'&&analyticsEnabled_(),refreshSeconds:CACHE_FRESH_MS/1000,dailyLimit:null,lines:Object.keys(LINE_STATIONS),configured:!!PropertiesService.getScriptProperties().getProperty('SEOUL_SUBWAY_API_KEY')}, cb);
     if (!['positions','arrivals'].includes(p.action)) throw new Error('INVALID_ACTION');
     const line=String(p.line||'2');
     if (!LINE_STATIONS[line]) throw new Error('INVALID_LINE');
