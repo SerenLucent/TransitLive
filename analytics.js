@@ -21,11 +21,12 @@
     fetch(endpoint,{method:'POST',mode:'no-cors',credentials:'omit',keepalive:true,headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'analytics',browserId:id,source:source(),events})}).catch(()=>{});
   }
   function record(event,line='',station=''){
-    if(!enabled||off())return;
+    if(off())return;
     const key=[event,line,station].join(':');
     if(key===last&&Date.now()-lastAt<2000)return;
     last=key;lastAt=Date.now();
     queue.push({id:uuid(),event,line:String(line),station,time:new Date().toISOString()});
+    if(queue.length>20)queue.shift();
     if(queue.length>=20)flush();else{clearTimeout(timer);timer=setTimeout(flush,1500)}
   }
   function notice(){
@@ -51,7 +52,7 @@
     try{id=localStorage.getItem(storageKey)||uuid();localStorage.setItem(storageKey,id)}catch{return}
     enabled=true;
     // One visit per tab session, including ordinary reloads; a new tab creates a new visit.
-    try{if(sessionStorage.getItem('transit-live:visit'))return;sessionStorage.setItem('transit-live:visit','1')}catch{}
+    try{if(sessionStorage.getItem('transit-live:visit')){if(queue.length)timer=setTimeout(flush,1500);return}sessionStorage.setItem('transit-live:visit','1')}catch{}
     record('visit');
   };
   script.src=endpoint+'?action=health&callback='+cb;document.head.append(script);

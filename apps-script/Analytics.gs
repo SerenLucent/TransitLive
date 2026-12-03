@@ -8,6 +8,7 @@ function setupAnalytics(){
   if(!sheet.getLastRow())sheet.appendRow(['수신시각(KST)','날짜(KST)','시간대(KST)','익명 브라우저 ID','이벤트','호선','역','접속 경로','이벤트 ID','발생시각(UTC)']);
   sheet.setFrozenRows(1);book.setSpreadsheetTimeZone('Asia/Seoul');
   props.setProperty('ANALYTICS_SHEET_ID',book.getId());
+  updateAnalyticsLineNames();
   // No sharing permissions are expanded by this setup.
   if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='pruneAnalytics'))ScriptApp.newTrigger('pruneAnalytics').timeBased().everyDays(1).create();
   console.log('통계 시트: '+book.getUrl());
@@ -33,7 +34,7 @@ function doPost(e){
         if(event.event==='station'&&!LINE_STATIONS[line].includes(station))continue;
         if(event.event==='visit'&&(line||station)||event.event==='line'&&station)continue;
         const key='analytics:'+data.browserId+':'+event.id;if(cache.get(key)||seen.has(key))continue;seen.add(key);
-        accepted.push({key,row:[now,Utilities.formatDate(now,'Asia/Seoul','yyyy-MM-dd'),Utilities.formatDate(now,'Asia/Seoul','HH'),data.browserId,event.event,line,station,data.source,event.id,occurred.toISOString()]});
+        accepted.push({key,row:[now,Utilities.formatDate(now,'Asia/Seoul','yyyy-MM-dd'),Utilities.formatDate(now,'Asia/Seoul','HH'),data.browserId,event.event,LINE_CONFIG[line]?LINE_CONFIG[line].name:'',station,data.source,event.id,occurred.toISOString()]});
       }
       if(accepted.length){
         const sheet=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('ANALYTICS_SHEET_ID')).getSheetByName('이용기록');
@@ -43,6 +44,17 @@ function doPost(e){
       return output_({ok:true},'');
     }finally{lock.releaseLock()}
   }catch{return output_({ok:false,error:'INVALID_EVENT'},'')}
+}
+// Run once to convert previously stored numeric line codes. Safe to run again.
+function updateAnalyticsLineNames(){
+  if(!analyticsEnabled_())return;
+  const lock=LockService.getScriptLock();if(!lock.tryLock(5000))throw Error('BUSY');
+  try{
+    const sheet=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('ANALYTICS_SHEET_ID')).getSheetByName('이용기록');
+    const count=sheet.getLastRow()-1;if(count<=0)return;
+    const range=sheet.getRange(2,6,count,1),values=range.getValues();
+    range.setValues(values.map(row=>[LINE_CONFIG[String(row[0])]?LINE_CONFIG[String(row[0])].name:row[0]]));
+  }finally{lock.releaseLock()}
 }
 function pruneAnalytics(){
   if(!analyticsEnabled_())return;

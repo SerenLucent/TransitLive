@@ -45,6 +45,7 @@ function openFavorite(f){
   if(!validFavorite(f)){favoriteMessage.textContent='노선이 변경되었어요. 즐겨찾기를 다시 저장해주세요.';return}
   changeLine(Number(f.line),favoriteRouteIndex(f.line,f.origin,f.destination,f.route),f.origin);
   chooseDestination(names.indexOf(f.destination));
+  if(typeof CustomEvent!=='undefined')window.dispatchEvent(new CustomEvent('transit-navigation',{detail:{event:'station',line:Number(f.line),station:f.origin}}));
   document.querySelector('#station-panel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function renderFavorites(){
